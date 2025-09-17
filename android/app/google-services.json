@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "697513415978",
+    "project_id": "pap-app-9e121",
+    "storage_bucket": "pap-app-9e121.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:697513415978:android:987e296063c28e4699fa53",
+        "android_client_info": {
+          "package_name": "com.example.aplikasi_peminjamann"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCu0R9A8IOyvStsjAx6eOM_b54ws0sYxM0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,46 +1,11 @@
-// import 'package:aplikasi_peminjamann/screen/user/home_screens.dart';
-// import 'package:aplikasi_peminjamann/screen/user/main_navigation.dart';
-// import 'package:flutter/material.dart';
-// import 'package:aplikasi_peminjamann/screen/user/splash_screens.dart';
-
-// void main() {
-//   runApp(const MyApp());
-// }
-
-// class MyApp extends StatelessWidget {
-//   const MyApp({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return MaterialApp(
-//       debugShowCheckedModeBanner: false,
-//       title: 'PAP - Peminjaman Alat',
-//       theme: ThemeData(
-//         useMaterial3: true,
-//         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7C3AED)),
-//       ),
-//       home: const SplashScreen(), // ⬅️ mulai dari SplashScreen
-//       routes: {
-//         "/home": (_) => HomeScreen(), // ⬅️ daftarkan rute
-//         "/dashboard": (_) => const MainNavigation(),
-//       },
-//     );
-//   }
-// }
-
-
-import 'package:aplikasi_peminjamann/screen/admin/admin_dashboard_screen.dart';
+import 'package:aplikasi_peminjamann/screen/user/home_screens.dart';
+import 'package:aplikasi_peminjamann/screen/user/main_navigation.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
-// import 'package:aplikasi_peminjamann/test_firestore.dart';
+import 'package:aplikasi_peminjamann/screen/user/splash_screens.dart';
+import 'package:aplikasi_peminjamann/screen/auth/signIn_screens.dart';
+import 'package:aplikasi_peminjamann/screen/auth/signup_screens.dart';
 
-
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+void main() {
   runApp(const MyApp());
 }
 
@@ -51,12 +16,51 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Aplikasi Peminjaman',
-      theme: ThemeData(primarySwatch: Colors.blue),
-      home: const AdminDashboardScreen(), // langsung masuk admin panel
+      title: 'PAP - Peminjaman Alat',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7C3AED)),
+      ),
+      home: const SplashScreen(), // ⬅️ mulai dari SplashScreen
+      routes: {
+        "/home": (_) => HomeScreen(),
+        "/signIn": (context) => const SignInScreen(),
+        "/signUp": (context) => const SignUpScreen(),
+        "/dashboard": (_) => const MainNavigation(),
+      },
     );
   }
 }
+
+
+// import 'package:aplikasi_peminjamann/screen/admin/admin_dashboard_screen.dart';
+// import 'package:flutter/material.dart';
+// import 'package:firebase_core/firebase_core.dart';
+// import 'firebase_options.dart';
+// // import 'package:aplikasi_peminjamann/test_firestore.dart';
+
+
+// void main() async {
+//   WidgetsFlutterBinding.ensureInitialized();
+//   await Firebase.initializeApp(
+//     options: DefaultFirebaseOptions.currentPlatform,
+//   );
+//   runApp(const MyApp());
+// }
+
+// class MyApp extends StatelessWidget {
+//   const MyApp({super.key});
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return MaterialApp(
+//       debugShowCheckedModeBanner: false,
+//       title: 'Aplikasi Peminjaman',
+//       theme: ThemeData(primarySwatch: Colors.blue),
+//       home: const AdminDashboardScreen(), // langsung masuk admin panel
+//     );
+//   }
+// }
 
 
 //test firebase

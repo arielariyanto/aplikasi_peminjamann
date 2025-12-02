@@ -4,7 +4,8 @@ import 'equipment_list_screens.dart';
 import 'history_screens.dart';
 
 class MainNavigation extends StatefulWidget {
-  const MainNavigation({super.key});
+  final Map<String, dynamic>? user;
+  const MainNavigation({Key? key, this.user}) : super(key: key);
 
   @override
   State<MainNavigation> createState() => _MainNavigationState();
@@ -14,7 +15,7 @@ class _MainNavigationState extends State<MainNavigation> {
   int _selectedIndex = 0;
 
   final List<Widget> _screens = [
-    const HomeScreen(),
+    const MainNavigation(),
     const EquipmentListScreen(),
     const HistoryScreen(),
   ];

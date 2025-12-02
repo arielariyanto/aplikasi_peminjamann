@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:aplikasi_peminjamann/screen/user/splash_screens.dart';
 import 'package:aplikasi_peminjamann/screen/auth/signIn_screens.dart';
 import 'package:aplikasi_peminjamann/screen/auth/signup_screens.dart';
+import 'package:aplikasi_peminjamann/screen/auth/profile_screens.dart';
 
 void main() {
   runApp(const MyApp());
@@ -23,9 +24,13 @@ class MyApp extends StatelessWidget {
       ),
       home: const SplashScreen(), // ⬅️ mulai dari SplashScreen
       routes: {
-        "/home": (_) => HomeScreen(),
+        "/home": (_) => MainNavigation(),
         "/signIn": (context) => const SignInScreen(),
-        "/signUp": (context) => const SignUpScreen(),
+        "/signUp": (context) => SignUpScreen(),
+        "/profileScreen": (context) {
+          final uid = ModalRoute.of(context)!.settings.arguments.toString();
+          return ProfileScreen(uid: uid);
+        },
         "/dashboard": (_) => const MainNavigation(),
       },
     );

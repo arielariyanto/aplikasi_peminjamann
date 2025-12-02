@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:aplikasi_peminjamann/screen/auth/profile_screens.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -12,14 +12,15 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen>
     with SingleTickerProviderStateMixin {
-  final emailCtrl = TextEditingController();
-  final passCtrl = TextEditingController();
-  final confirmCtrl = TextEditingController();
+  TextEditingController email = TextEditingController();
+  TextEditingController password = TextEditingController();
+  TextEditingController confirmPassword = TextEditingController();
+  bool loading = false;
   bool isLoading = false;
   bool obscurePass = true;
   bool obscureConfirmPass = true;
   final _formKey = GlobalKey<FormState>();
-  
+
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _slideAnimation;
@@ -35,7 +36,7 @@ class _SignUpScreenState extends State<SignUpScreen>
   @override
   void initState() {
     super.initState();
-    
+
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
@@ -71,9 +72,9 @@ class _SignUpScreenState extends State<SignUpScreen>
   @override
   void dispose() {
     _animationController.dispose();
-    emailCtrl.dispose();
-    passCtrl.dispose();
-    confirmCtrl.dispose();
+    email.dispose();
+    password.dispose();
+    confirmPassword.dispose();
     super.dispose();
   }
 
@@ -97,63 +98,74 @@ class _SignUpScreenState extends State<SignUpScreen>
     );
   }
 
-  Future<void> _signUp() async {
+  Future<void> registerStep1() async {
     if (!_formKey.currentState!.validate()) return;
 
-    try {
-      setState(() => isLoading = true);
-
-      final email = emailCtrl.text.trim();
-      final pass = passCtrl.text.trim();
-
-      final userCred = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(email: email, password: pass);
-
-      final uid = userCred.user!.uid;
-
-      // Simpan data awal user
-      await FirebaseFirestore.instance.collection("users").doc(uid).set({
-        "uid": uid,
-        "email": email,
-        "role": null, // masih kosong, diisi nanti di ProfileScreen
-        "createdAt": DateTime.now(),
-        "updatedAt": DateTime.now(),
-      });
-
-      // Navigasi ke ProfileScreen
-      _showMessage("Account created successfully! Please complete your profile.", isError: false);
-      
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => ProfileScreen(uid: uid)),
+    if (password.text != confirmPassword.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Password tidak sama!")),
       );
-    } on FirebaseAuthException catch (e) {
-      _handleAuthError(e);
-    } finally {
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    // EMULATOR ANDROID → gunakan 10.0.2.2
+    final url = Uri.parse("http://localhost:3000/auth/signUpStep1");
+
+    try {
+      final response = await http.post(
+        url,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "email": email.text.trim(),
+          "password": password.text.trim(),
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
       setState(() => isLoading = false);
+
+      if (data["status"] == true) {
+        // Berhasil → lanjut ke halaman step 2
+        Navigator.pushNamed(
+          context,
+          "/profileScreen",
+          arguments: data["userId"].toString(),
+        );
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(data["message"])));
+      }
+    } catch (e) {
+      setState(() => isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Gagal terhubung ke server")),
+      );
     }
   }
 
-  void _handleAuthError(FirebaseAuthException e) {
-    String errorMessage;
-    switch (e.code) {
-      case 'email-already-in-use':
-        errorMessage = "Email already registered. Please sign in instead.";
-        break;
-      case 'invalid-email':
-        errorMessage = "Invalid email format. Please use a valid email.";
-        break;
-      case 'operation-not-allowed':
-        errorMessage = "Email/password accounts are not enabled.";
-        break;
-      case 'weak-password':
-        errorMessage = "Password is too weak. Please use a stronger password.";
-        break;
-      default:
-        errorMessage = "Sign up failed. Please try again.";
-    }
-    _showMessage(errorMessage);
-  }
+  // void _handleAuthError(FirebaseAuthException e) {
+  //   String errorMessage;
+  //   switch (e.code) {
+  //     case 'email-already-in-use':
+  //       errorMessage = "Email already registered. Please sign in instead.";
+  //       break;
+  //     case 'invalid-email':
+  //       errorMessage = "Invalid email format. Please use a valid email.";
+  //       break;
+  //     case 'operation-not-allowed':
+  //       errorMessage = "Email/password accounts are not enabled.";
+  //       break;
+  //     case 'weak-password':
+  //       errorMessage = "Password is too weak. Please use a stronger password.";
+  //       break;
+  //     default:
+  //       errorMessage = "Sign up failed. Please try again.";
+  //   }
+  //   _showMessage(errorMessage);
+  // }
 
   Widget _buildBackground() {
     return Container(
@@ -314,7 +326,7 @@ class _SignUpScreenState extends State<SignUpScreen>
 
   Widget _buildEmailField() {
     return TextFormField(
-      controller: emailCtrl,
+      controller: email,
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
       validator: (value) {
@@ -342,7 +354,8 @@ class _SignUpScreenState extends State<SignUpScreen>
         ),
         filled: true,
         fillColor: Colors.grey[50],
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide.none,
@@ -365,7 +378,7 @@ class _SignUpScreenState extends State<SignUpScreen>
 
   Widget _buildPasswordField() {
     return TextFormField(
-      controller: passCtrl,
+      controller: password,
       obscureText: obscurePass,
       textInputAction: TextInputAction.next,
       validator: (value) {
@@ -382,11 +395,14 @@ class _SignUpScreenState extends State<SignUpScreen>
         labelStyle: const TextStyle(color: Colors.black54),
         prefixIcon: Container(
           padding: const EdgeInsets.all(12),
-          child: const Icon(Icons.lock_outline_rounded, color: Color(0xFF7C3AED)),
+          child:
+              const Icon(Icons.lock_outline_rounded, color: Color(0xFF7C3AED)),
         ),
         suffixIcon: IconButton(
           icon: Icon(
-            obscurePass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            obscurePass
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: Colors.grey[600],
           ),
           onPressed: () {
@@ -399,7 +415,8 @@ class _SignUpScreenState extends State<SignUpScreen>
         ),
         filled: true,
         fillColor: Colors.grey[50],
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide.none,
@@ -422,19 +439,19 @@ class _SignUpScreenState extends State<SignUpScreen>
 
   Widget _buildConfirmPasswordField() {
     return TextFormField(
-      controller: confirmCtrl,
+      controller: confirmPassword,
       obscureText: obscureConfirmPass,
       textInputAction: TextInputAction.done,
       validator: (value) {
         if (value == null || value.isEmpty) {
           return 'Please confirm your password';
         }
-        if (value != passCtrl.text) {
+        if (value != password.text) {
           return 'Passwords do not match';
         }
         return null;
       },
-      onFieldSubmitted: (_) => _signUp(),
+      onFieldSubmitted: (_) => registerStep1(),
       decoration: InputDecoration(
         labelText: "Confirm Password",
         labelStyle: const TextStyle(color: Colors.black54),
@@ -444,7 +461,9 @@ class _SignUpScreenState extends State<SignUpScreen>
         ),
         suffixIcon: IconButton(
           icon: Icon(
-            obscureConfirmPass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            obscureConfirmPass
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: Colors.grey[600],
           ),
           onPressed: () {
@@ -457,7 +476,8 @@ class _SignUpScreenState extends State<SignUpScreen>
         ),
         filled: true,
         fillColor: Colors.grey[50],
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide.none,
@@ -506,10 +526,10 @@ class _SignUpScreenState extends State<SignUpScreen>
                     ],
             ),
           ),
-          
+
           // Button content
           ElevatedButton(
-            onPressed: isLoading ? null : _signUp,
+            onPressed: isLoading ? null : registerStep1,
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
               shadowColor: Colors.transparent,

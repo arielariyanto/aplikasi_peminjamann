@@ -1,6 +1,8 @@
+import 'package:aplikasi_peminjamann/screen/user/account_crud_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:aplikasi_peminjamann/screen/user/home_screens.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -11,12 +13,12 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen>
     with SingleTickerProviderStateMixin {
-  final emailCtrl = TextEditingController();
-  final passCtrl = TextEditingController();
+  final TextEditingController email = TextEditingController();
+  final TextEditingController password = TextEditingController();
   bool isLoading = false;
   bool obscurePass = true;
   final _formKey = GlobalKey<FormState>();
-  
+
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _slideAnimation;
@@ -32,7 +34,7 @@ class _SignInScreenState extends State<SignInScreen>
   @override
   void initState() {
     super.initState();
-    
+
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
@@ -68,76 +70,55 @@ class _SignInScreenState extends State<SignInScreen>
   @override
   void dispose() {
     _animationController.dispose();
-    emailCtrl.dispose();
-    passCtrl.dispose();
+    email.dispose();
+    password.dispose();
     super.dispose();
   }
 
-  Future<void> _signIn() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> signIn() async {
+    setState(() {
+      isLoading = true;
+    });
 
-    try {
-      setState(() => isLoading = true);
+    final url =
+        Uri.parse("http://localhost:3000/auth/signIn"); // API login kamu
+    final response = await http.post(
+      url,
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "email": email.text,
+        "password": password.text,
+      }),
+    );
 
-      final userCred = await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: emailCtrl.text.trim(),
-        password: passCtrl.text.trim(),
-      );
+    setState(() {
+      isLoading = false;
+    });
 
-      final uid = userCred.user!.uid;
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['status'] == true) {
+        // Login berhasil, simpan token atau user info jika perlu
+        final token = data['token'];
+        final user = data['user'];
 
-      // Check role from Firestore
-      final snap = await FirebaseFirestore.instance
-          .collection("users")
-          .doc(uid)
-          .get();
-
-      if (snap.exists) {
-        final role = snap["role"];
-        
-        // Navigate based on role
-        switch (role) {
-          case "admin":
-            Navigator.pushReplacementNamed(context, "/adminDashboard");
-            break;
-          case "guru":
-            Navigator.pushReplacementNamed(context, "/guruDashboard");
-            break;
-          default:
-            Navigator.pushReplacementNamed(context, "/siswaDashboard");
-        }
+        // Navigasi ke dashboard
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+              builder: (context) => AccountCrudScreen(user: user)),
+        );
       } else {
-        _showErrorSnackBar("User data not found");
+        // Login gagal, tampilkan pesan
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data['message'])),
+        );
       }
-    } on FirebaseAuthException catch (e) {
-      _handleAuthError(e);
-    } finally {
-      setState(() => isLoading = false);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Terjadi kesalahan server")),
+      );
     }
-  }
-
-  void _handleAuthError(FirebaseAuthException e) {
-    String errorMessage;
-    switch (e.code) {
-      case 'user-not-found':
-        errorMessage = "No account found with this email";
-        break;
-      case 'wrong-password':
-        errorMessage = "Incorrect password";
-        break;
-      case 'invalid-email':
-        errorMessage = "Invalid email format";
-        break;
-      case 'user-disabled':
-        errorMessage = "This account has been disabled";
-        break;
-      case 'too-many-requests':
-        errorMessage = "Too many attempts. Try again later";
-        break;
-      default:
-        errorMessage = "Sign in failed. Please try again";
-    }
-    _showErrorSnackBar(errorMessage);
   }
 
   void _showErrorSnackBar(String message) {
@@ -333,7 +314,7 @@ class _SignInScreenState extends State<SignInScreen>
 
   Widget _buildEmailField() {
     return TextFormField(
-      controller: emailCtrl,
+      controller: email,
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
       validator: (value) {
@@ -358,7 +339,8 @@ class _SignInScreenState extends State<SignInScreen>
         ),
         filled: true,
         fillColor: Colors.grey[50],
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide.none,
@@ -381,7 +363,7 @@ class _SignInScreenState extends State<SignInScreen>
 
   Widget _buildPasswordField() {
     return TextFormField(
-      controller: passCtrl,
+      controller: password,
       obscureText: obscurePass,
       textInputAction: TextInputAction.done,
       validator: (value) {
@@ -393,17 +375,20 @@ class _SignInScreenState extends State<SignInScreen>
         }
         return null;
       },
-      onFieldSubmitted: (_) => _signIn(),
+      onFieldSubmitted: (_) => signIn(),
       decoration: InputDecoration(
         labelText: "Password",
         labelStyle: const TextStyle(color: Colors.black54),
         prefixIcon: Container(
           padding: const EdgeInsets.all(12),
-          child: const Icon(Icons.lock_outline_rounded, color: Color(0xFF7C3AED)),
+          child:
+              const Icon(Icons.lock_outline_rounded, color: Color(0xFF7C3AED)),
         ),
         suffixIcon: IconButton(
           icon: Icon(
-            obscurePass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            obscurePass
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: Colors.grey[600],
           ),
           onPressed: () {
@@ -416,7 +401,8 @@ class _SignInScreenState extends State<SignInScreen>
         ),
         filled: true,
         fillColor: Colors.grey[50],
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide.none,
@@ -488,10 +474,10 @@ class _SignInScreenState extends State<SignInScreen>
                     ],
             ),
           ),
-          
+
           // Button content
           ElevatedButton(
-            onPressed: isLoading ? null : _signIn,
+            onPressed: isLoading ? null : signIn,
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
               shadowColor: Colors.transparent,

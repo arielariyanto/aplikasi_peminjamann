@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 const primaryColor = Color(0xFF7C3AED);
 
 class ProfileScreen extends StatefulWidget {
-  final String uid;
+  // final String uid;
+  final dynamic uid;
   const ProfileScreen({super.key, required this.uid});
 
   @override
@@ -18,30 +20,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? kelasSelected;
   bool isLoading = false;
 
-  Future<void> _saveProfile() async {
-    try {
-      setState(() => isLoading = true);
-
-      await FirebaseFirestore.instance.collection("users").doc(widget.uid).update({
-        "nama": nameCtrl.text.trim(),
-        "telepon": phoneCtrl.text.trim(),
-        "role": roleSelected,
-        "kelas": roleSelected == "siswa" ? kelasSelected : null,
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Profil berhasil disimpan")),
-      );
-
-      Navigator.pop(context); // balik ke SignIn / Dashboard
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
-      );
-    } finally {
-      setState(() => isLoading = false);
-    }
+  Future<void> _signUpStep2() async {
+  if (nameCtrl.text.isEmpty ||
+      phoneCtrl.text.isEmpty ||
+      roleSelected == null ||
+      (roleSelected == "siswa" && kelasSelected == null)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Semua data harus diisi!")),
+    );
+    return;
   }
+
+  setState(() => isLoading = true);
+
+  final url = Uri.parse("http://localhost:3000/auth/signUpStep2");
+
+  final response = await http.post(
+    url,
+    headers: {"Content-Type": "application/json"},
+    body: jsonEncode({
+      "userId": widget.uid,       // dikirim dari Step1
+      "nama": nameCtrl.text,
+      "kelas": kelasSelected,
+      "role": roleSelected,
+      "no_telepon": phoneCtrl.text,
+    }),
+  );
+
+  final data = jsonDecode(response.body);
+  setState(() => isLoading = false);
+
+  if (data["status"] == true) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text("Akun selesai dibuat!")));
+    Navigator.pushNamed(context, "/signIn");
+  } else {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(data["message"])));
+  }
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +162,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          onPressed: _saveProfile,
+                          onPressed: _signUpStep2,
                           child: const Text("Simpan"),
                         ),
                 ],

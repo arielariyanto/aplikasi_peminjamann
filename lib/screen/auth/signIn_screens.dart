@@ -1,4 +1,4 @@
-import 'package:aplikasi_peminjamann/screen/user/account_crud_screen.dart';
+// import 'package:aplikasi_peminjamann/screen/user/account_crud_screen.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -106,7 +106,7 @@ class _SignInScreenState extends State<SignInScreen>
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-              builder: (context) => AccountCrudScreen(user: user)),
+              builder: (context) => HomeScreen()),
         );
       } else {
         // Login gagal, tampilkan pesan
